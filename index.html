@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search Discoverability Review Prioritization</title>
+  <style>
+    body {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 0 22px;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.65;
+      color: #172033;
+      background: #ffffff;
+    }
+    h1, h2, h3 { color: #123b6d; }
+    h1 { line-height: 1.2; font-size: 36px; }
+    h2 {
+      margin-top: 36px;
+      border-bottom: 2px solid #dbe5f0;
+      padding-bottom: 6px;
+    }
+    .tag {
+      display: inline-block;
+      background: #e8f1fb;
+      color: #174a7c;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+    .abstract {
+      background: #eef5fc;
+      padding: 18px 22px;
+      border-left: 5px solid #2563eb;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      margin: 22px 0 32px;
+      border: 1px solid #d5dce5;
+      padding: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+    }
+    th, td {
+      border: 1px solid #ccd5e0;
+      padding: 9px;
+      text-align: left;
+    }
+    th { background: #eef2f7; }
+    code {
+      background: #f1f3f5;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+    .note {
+      background: #fff8e6;
+      border-left: 5px solid #e0a100;
+      padding: 14px 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Search Discoverability Review Prioritization from FlyRank Data</h1>
+  <p class="tag">Lane: Refresh / Content Opportunity Scoring</p>
+
+  <h2>Abstract</h2>
+  <div class="abstract">
+    <p>This study asks which content items should receive search-performance review first. It uses the FlyRank internship warehouse and compares a recent 45-day period with a previous 45-day period, creating a total 90-day analysis window. The analysis aggregates impressions, clicks, CTR, and average position, and adds position volatility as an additional stability feature. A transparent review-priority score ranks content items according to observed deterioration and instability. The result is decision support for content review, not a claim about Google's ranking algorithm or causal refresh impact.</p>
+  </div>
+
+  <h2>Introduction / Problem Statement</h2>
+  <p>Content teams need a repeatable way to decide which items deserve investigation first. Reviewing every item equally is inefficient, so this project creates a ranked review queue from observable search-performance signals. The decision supported by this analysis is which content items should be reviewed first. The score is not intended to automatically recommend publication, deletion, rewriting, or any change to a live website.</p>
+
+  <h2>Data</h2>
+  <p>This analysis uses the <strong>FlyRank/internship-warehouse</strong> dataset. The analysis uses a 90-day period divided into a recent 45-day window and a previous 45-day window. Records were grouped by the anonymized fields <code>client_hash_id</code> and <code>content_hash_id</code>. Content groups were filtered using a minimum previous-period impression threshold of <strong>100 impressions</strong>.</p>
+
+  <p>Client names, domains, URLs, private queries, credentials, raw exports, and other identifying information were excluded from the public paper. Only aggregate metrics and anonymized content identifiers are shown.</p>
+
+  <h2>Methodology</h2>
+  <p>The analysis calculates recent and previous impressions, clicks, CTR, and average position for each content item. The following change variables were calculated:</p>
+
+  <table>
+    <tr>
+      <th>Feature</th>
+      <th>Meaning</th>
+    </tr>
+    <tr>
+      <td><code>imp_change</code></td>
+      <td>Relative change in impressions between the recent and previous windows.</td>
+    </tr>
+    <tr>
+      <td><code>clk_change</code></td>
+      <td>Relative change in clicks between the recent and previous windows.</td>
+    </tr>
+    <tr>
+      <td><code>ctr_change</code></td>
+      <td>Change in click-through rate between the two windows.</td>
+    </tr>
+    <tr>
+      <td><code>position_change</code></td>
+      <td>Change in average position; a positive value indicates a worse average position.</td>
+    </tr>
+    <tr>
+      <td><code>position_volatility</code></td>
+      <td>Standard deviation of average position across the 90-day window.</td>
+    </tr>
+  </table>
+
+  <p>The review-priority score was calculated after min-max normalization using the following weights:</p>
+
+  <table>
+    <tr>
+      <th>Component</th>
+      <th>Weight</th>
+    </tr>
+    <tr>
+      <td>Click decline</td>
+      <td>30%</td>
+    </tr>
+    <tr>
+      <td>Impression decline</td>
+      <td>25%</td>
+    </tr>
+    <tr>
+      <td>Position worsening</td>
+      <td>20%</td>
+    </tr>
+    <tr>
+      <td>CTR decline</td>
+      <td>15%</td>
+    </tr>
+    <tr>
+      <td>Position volatility</td>
+      <td>10%</td>
+    </tr>
+  </table>
+
+  <p>The baseline model used a conventional random train-test split. A second evaluation used <code>GroupShuffleSplit</code> grouped by <code>client_hash_id</code>, ensuring that the same client did not appear in both training and test sets.</p>
+
+  <div class="note">
+    <strong>Validation results:</strong> The random-split macro F1 was <strong>0.584</strong>. The GroupShuffleSplit macro F1 was <strong>0.571</strong>. The grouped split used 36 training clients and 13 testing clients, with 0 overlapping clients. This grouped result is a robustness check for cross-client generalization; it does not establish causality.
+  </div>
+
+  <h2>Results</h2>
+  <p>The analysis produced <strong>123,299</strong> eligible content items. The highest-ranked item was <code>content_82bbdd781c41c7fe</code>, with a review-priority score of approximately <strong>0.939</strong>. Other high-priority items included <code>content_885a989b84dc4b21</code>, <code>content_f04477cda533b75a</code>, <code>content_27eccaa7e7a4481e</code>, and <code>content_ba4d8bdd345338d6</code>.</p>
+
+  <p>The highest-ranked items generally showed some combination of impression decline, click decline, worsened average position, or high position volatility. These values identify items for investigation; they do not prove that the items were penalized or that any variable caused a ranking change.</p>
+
+  <h3>Top Review Priorities</h3>
+  <img src="figures/top_review_priorities.png" alt="Top content review priorities">
+
+  <h3>Impression Change versus CTR Change</h3>
+  <img src="figures/impression_vs_ctr_change.png" alt="Impression change versus CTR change">
+
+  <h2>Limitations and Honest Framing</h2>
+  <p>This analysis is observational and directional. It cannot establish that position volatility, impressions, clicks, CTR, or any other variable causes movement in Google Search. Search performance may also vary because of seasonality, competition, technical changes, measurement differences, content changes, or factors outside the observed dataset.</p>
+
+  <p>The review-priority score is a heuristic for deciding what to investigate first. It is not a Google ranking-factor model, a causal estimate, a guaranteed traffic forecast, or a prediction of future search position. Some percentage changes can also be unstable when the original number of clicks or impressions is small, which is why a minimum impression threshold was applied.</p>
+
+  <h2>Ranked Recommendations</h2>
+  <ol>
+    <li>Review <code>content_82bbdd781c41c7fe</code> first because it received the highest composite priority score and showed substantial position movement and volatility.</li>
+    <li>Review <code>content_885a989b84dc4b21</code> and <code>content_f04477cda533b75a</code> next, checking whether their large position changes reflect content, technical, competitive, or measurement conditions.</li>
+    <li>For items with declining impressions and clicks, investigate search-intent alignment, content coverage, freshness, competition, and internal linking before rewriting.</li>
+    <li>For items with stable impressions but declining CTR, review title and description presentation and compare the result with competing search-result formats.</li>
+    <li>For items with high position volatility, monitor performance over another fixed window before making an irreversible content decision.</li>
+    <li>Repeat this analysis using the same window definition, impression threshold, features, weights, and validation design so that future runs remain comparable.</li>
+  </ol>
+
+  <h2>Reproducibility</h2>
+  <p>The repository contains the analysis notebook at <code>work/capstone.ipynb</code>, the ranked recommendation output at <code>work/ranked_recommendations.csv</code>, and the charts in the <code>figures</code> directory. The notebook documents the 90-day window, the 100-impression threshold, the added position-volatility feature, the scoring formula, the random baseline, and the grouped validation comparison.</p>
+
+  <h2>Acknowledgments and Data Credit</h2>
+  <p>Built on the <a href="https://flyrank.ai" target="_blank" rel="noopener">FlyRank ML Internship dataset</a>.</p>
+
+</body>
+</html>
